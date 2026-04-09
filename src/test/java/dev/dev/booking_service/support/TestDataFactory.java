@@ -107,4 +107,58 @@ public class TestDataFactory {
 
         return reservationRepository.saveAndFlush(reservation).getId();
     }
+
+    public Long createConfirmedReservation(boolean expired) {
+        OffsetDateTime now = timeProvider.now();
+        OffsetDateTime expiresAt = expired? now.minusMinutes(1) : now.plusMinutes(10);
+        Long resourceId = createPublishedResourceWithInventory(10, 0, 1);
+
+        Reservation reservation = new Reservation(
+                1001L,
+                resourceId,
+                1,
+                ReservationStatus.CONFIRMED,
+                expiresAt,
+                now,
+                now
+        );
+
+        return reservationRepository.saveAndFlush(reservation).getId();
+    }
+
+    public Long createCancelledReservation() {
+        OffsetDateTime now = timeProvider.now();
+        Long resourceId = createPublishedResourceWithInventory(10, 0, 0);
+
+        Reservation reservation = new Reservation(
+                1001L,
+                resourceId,
+                1,
+                ReservationStatus.CANCELLED,
+                now.plusMinutes(10),
+                now,
+                now
+        );
+
+        return reservationRepository.saveAndFlush(reservation).getId();
+    }
+
+    public Long createCancelledReservation(boolean expired) {
+        OffsetDateTime now = timeProvider.now();
+        OffsetDateTime expiresAt = expired? now.minusMinutes(1) : now.plusMinutes(10);
+
+        Long resourceId = createPublishedResourceWithInventory(10, 0, 0);
+
+        Reservation reservation = new Reservation(
+                1001L,
+                resourceId,
+                1,
+                ReservationStatus.CANCELLED,
+                expiresAt,
+                now,
+                now
+        );
+
+        return reservationRepository.saveAndFlush(reservation).getId();
+    }
 }

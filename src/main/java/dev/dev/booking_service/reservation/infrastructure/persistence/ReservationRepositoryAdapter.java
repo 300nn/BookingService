@@ -33,6 +33,11 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
     }
 
     @Override
+    public List<Reservation> findAllByStatus(ReservationStatus status) {
+        return reservationJpaRepository.findAllByStatus(status);
+    }
+
+    @Override
     public List<Reservation> findAll() {
         return reservationJpaRepository.findAll();
     }

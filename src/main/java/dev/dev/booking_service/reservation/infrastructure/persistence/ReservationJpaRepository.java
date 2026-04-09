@@ -25,4 +25,6 @@ public interface ReservationJpaRepository extends JpaRepository<Reservation, Lon
             @Param("now") OffsetDateTime now,
             Pageable pageable
     );
+
+    List<Reservation> findAllByStatus(ReservationStatus status);
 }

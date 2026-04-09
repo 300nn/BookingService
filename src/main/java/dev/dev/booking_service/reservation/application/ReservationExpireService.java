@@ -32,6 +32,7 @@ public class ReservationExpireService {
         int failed = 0;
 
         for (Long expiredReservationId : expiredReservationIds) {
+            proceed++;
             try {
                 reservationCommandService.expireReservation(expiredReservationId);
                 expired++;
