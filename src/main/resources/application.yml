@@ -9,3 +9,9 @@ spring:
     enabled: true
   jpa:
     open-in-view: false
+
+booking:
+  reservation:
+    expire:
+      fixed-delay-ms: 5000
+      batch-size: 100

@@ -1,5 +1,6 @@
 package dev.dev.booking_service.reservation.domain;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public interface ReservationRepository {
@@ -8,4 +9,5 @@ public interface ReservationRepository {
     Reservation findByIdOrThrow(Long reservationId);
     List<Reservation> findAll();
     void deleteAll();
+    List<Long> findExpiredHeldReservationsIds(OffsetDateTime now, int limit);
 }

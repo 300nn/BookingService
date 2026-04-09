@@ -2,10 +2,13 @@ package dev.dev.booking_service.reservation.infrastructure.persistence;
 
 import dev.dev.booking_service.reservation.domain.Reservation;
 import dev.dev.booking_service.reservation.domain.ReservationRepository;
+import dev.dev.booking_service.reservation.domain.ReservationStatus;
 import dev.dev.booking_service.reservation.exceptions.ReservationNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Component
@@ -37,6 +40,15 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
     @Override
     public void deleteAll() {
         reservationJpaRepository.deleteAll();
+    }
+
+    @Override
+    public List<Long> findExpiredHeldReservationsIds(OffsetDateTime now, int limit) {
+        return reservationJpaRepository.findExpiredHeldReservationIds(
+                ReservationStatus.HELD,
+                now,
+                PageRequest.of(0, limit)
+        );
     }
 
 
