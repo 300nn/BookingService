@@ -41,6 +41,10 @@ public class Reservation {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     public Reservation(
             Long userId,
             Long resourceId,
@@ -90,8 +94,9 @@ public class Reservation {
     }
 
     private void ensureNotExpired(OffsetDateTime now) {
-        if(isExpired(now))
+        if(isExpired(now)) {
             throw new ReservationExpiredException(this.id);
+        }
     }
 
     public boolean isExpired(OffsetDateTime now) {

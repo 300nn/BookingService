@@ -1,0 +1,13 @@
+spring:
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        generate_statistics: false
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  datasource:
+    hikari:
+      maximum-pool-size: 5

@@ -38,7 +38,7 @@ public class ReservationCommandService {
                 now
         );
 
-        Reservation saved = reservationRepository.save(reservation);
+        Reservation saved = reservationRepository.saveAndFlush(reservation);
 
         return ReservationApiMapper.toReservationResponse(saved);
     }
@@ -49,9 +49,9 @@ public class ReservationCommandService {
         Reservation reservation = reservationRepository.findByIdOrThrow(reservationId);
         reservation.cancel(now);
 
-        inventoryCommandService.release(reservation.getResourceId(), reservation.getQuantity());
+        Reservation saved = reservationRepository.saveAndFlush(reservation);
 
-        Reservation saved = reservationRepository.save(reservation);
+        inventoryCommandService.release(reservation.getResourceId(), reservation.getQuantity());
 
         return ReservationApiMapper.toReservationResponse(saved);
     }
@@ -62,9 +62,9 @@ public class ReservationCommandService {
         Reservation reservation = reservationRepository.findByIdOrThrow(reservationId);
         reservation.confirm(now);
 
-        inventoryCommandService.confirm(reservation.getResourceId(), reservation.getQuantity());
+        Reservation saved = reservationRepository.saveAndFlush(reservation);
 
-        Reservation saved = reservationRepository.save(reservation);
+        inventoryCommandService.confirm(reservation.getResourceId(), reservation.getQuantity());
 
         return ReservationApiMapper.toReservationResponse(saved);
     }
@@ -75,9 +75,11 @@ public class ReservationCommandService {
         Reservation reservation = reservationRepository.findByIdOrThrow(reservationId);
 
         reservation.expire(now);
+        Reservation saved = reservationRepository.saveAndFlush(reservation);
+
         inventoryCommandService.release(reservation.getResourceId(), reservation.getQuantity());
 
-        Reservation saved = reservationRepository.save(reservation);
+
 
         return ReservationApiMapper.toReservationResponse(saved);
     }

@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: BookingService
+  datasource:
+    url: jdbc:postgresql://localhost:5432/BookingDB
+    username: postgres
+    password: root
+  flyway:
+    enabled: true
+  jpa:
+    open-in-view: false

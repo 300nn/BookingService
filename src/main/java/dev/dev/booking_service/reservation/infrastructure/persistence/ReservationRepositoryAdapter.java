@@ -6,6 +6,8 @@ import dev.dev.booking_service.reservation.exceptions.ReservationNotFoundExcepti
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 @RequiredArgsConstructor
 public class ReservationRepositoryAdapter implements ReservationRepository {
@@ -17,9 +19,24 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
     }
 
     @Override
+    public Reservation saveAndFlush(Reservation reservation) {
+        return reservationJpaRepository.saveAndFlush(reservation);
+    }
+
+    @Override
     public Reservation findByIdOrThrow(Long reservationId) {
         return reservationJpaRepository.findById(reservationId)
                 .orElseThrow(() -> new ReservationNotFoundException(reservationId));
+    }
+
+    @Override
+    public List<Reservation> findAll() {
+        return reservationJpaRepository.findAll();
+    }
+
+    @Override
+    public void deleteAll() {
+        reservationJpaRepository.deleteAll();
     }
 
 
