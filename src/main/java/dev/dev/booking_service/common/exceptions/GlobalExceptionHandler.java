@@ -1,6 +1,8 @@
 package dev.dev.booking_service.common.exceptions;
 
 
+import dev.dev.booking_service.common.idempotency.exceptions.IdempotencyConflictException;
+import dev.dev.booking_service.common.idempotency.exceptions.MissingIdempotencyKeyException;
 import dev.dev.booking_service.common.utils.TimeProvider;
 import dev.dev.booking_service.inventory.exceptions.InsufficientInventoryException;
 import dev.dev.booking_service.inventory.exceptions.InvalidInventoryOperationException;
@@ -219,6 +221,42 @@ public class GlobalExceptionHandler {
         );
 
         log.error("Unhandled exception", ex);
+
+        return ResponseEntity.status(status).body(apiError);
+    }
+
+    @ExceptionHandler(MissingIdempotencyKeyException.class)
+    public ResponseEntity<ApiError> handleMissingIdempotencyKey(
+            MissingIdempotencyKeyException ex,
+            HttpServletRequest request
+    ) {
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+
+        ApiError apiError = new ApiError(
+                timeProvider.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(status).body(apiError);
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ResponseEntity<ApiError> handleIdempotencyConflict(
+            IdempotencyConflictException ex,
+            HttpServletRequest request
+    ) {
+        HttpStatus status = HttpStatus.CONFLICT;
+
+        ApiError apiError = new ApiError(
+                timeProvider.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
 
         return ResponseEntity.status(status).body(apiError);
     }

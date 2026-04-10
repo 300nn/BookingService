@@ -2,6 +2,7 @@ package dev.dev.booking_service.reservation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dev.booking_service.catalog.infrastructure.persistence.JpaResourceRepository;
+import dev.dev.booking_service.common.idempotency.infrastructure.persistence.JpaIdempotencyKeysRepository;
 import dev.dev.booking_service.inventory.domain.Inventory;
 import dev.dev.booking_service.inventory.infrastructure.persistence.JpaInventoryRepository;
 import dev.dev.booking_service.reservation.api.dto.CreateReservationRequest;
@@ -23,8 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 
 @SpringBootTest
@@ -48,11 +48,15 @@ class ReservationControllerIntegrationTest extends BaseIntegrationTest {
     private ReservationRepository reservationRepository;
 
     @Autowired
+    private JpaIdempotencyKeysRepository idempotencyKeysRepository;
+
+    @Autowired
     private TestDataFactory testDataFactory;
 
     @BeforeEach
     void cleanUpBefore() {
         log.info("Cleaning database before ReservationController test");
+        idempotencyKeysRepository.deleteAll();
         reservationRepository.deleteAll();
         inventoryJpaRepository.deleteAll();
         resourceJpaRepository.deleteAll();
@@ -61,6 +65,7 @@ class ReservationControllerIntegrationTest extends BaseIntegrationTest {
     @AfterEach
     void cleanUpAfter() {
         log.info("Cleaning database after ReservationController test");
+        idempotencyKeysRepository.deleteAll();
         reservationRepository.deleteAll();
         inventoryJpaRepository.deleteAll();
         resourceJpaRepository.deleteAll();
@@ -73,6 +78,7 @@ class ReservationControllerIntegrationTest extends BaseIntegrationTest {
         CreateReservationRequest request = new CreateReservationRequest(1001L, resourceId, 2);
 
         mockMvc.perform(post("/api/v1/reservations")
+                        .header("Idempotency-Key", "test-idempotency-key-in-progress")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -97,6 +103,7 @@ class ReservationControllerIntegrationTest extends BaseIntegrationTest {
                 """;
 
         mockMvc.perform(post("/api/v1/reservations")
+                        .header("Idempotency-Key", "test-idempotency-key-in-progress")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidJson))
                 .andExpect(status().isBadRequest())
@@ -110,6 +117,7 @@ class ReservationControllerIntegrationTest extends BaseIntegrationTest {
         CreateReservationRequest request = new CreateReservationRequest(1001L, resourceId, 1);
 
         mockMvc.perform(post("/api/v1/reservations")
+                        .header("Idempotency-Key", "test-idempotency-key-in-progress")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isConflict())
@@ -137,8 +145,10 @@ class ReservationControllerIntegrationTest extends BaseIntegrationTest {
     void confirmReservation_shouldReturn200AndConfirmReservation() throws Exception {
         Long reservationId = testDataFactory.createHeldReservation(1, false);
 
-        mockMvc.perform(post("/api/v1/reservations/{id}/confirm", reservationId))
+        mockMvc.perform(post("/api/v1/reservations/{id}/confirm", reservationId)
+                        .header("Idempotency-Key", "confirm-" + reservationId + "-success"))
                 .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(reservationId))
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
@@ -154,17 +164,30 @@ class ReservationControllerIntegrationTest extends BaseIntegrationTest {
     void confirmReservation_shouldReturn409_whenReservationIsExpired() throws Exception {
         Long reservationId = testDataFactory.createHeldReservation(1, true);
 
-        mockMvc.perform(post("/api/v1/reservations/{id}/confirm", reservationId))
+        mockMvc.perform(post("/api/v1/reservations/{id}/confirm", reservationId)
+                        .header("Idempotency-Key", "confirm-" + reservationId + "-expired"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.status").value(409));
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").exists());
+
+        Reservation reservation = reservationRepository.findByIdOrThrow(reservationId);
+        Inventory inventory = inventoryJpaRepository.findById(reservation.getResourceId()).orElseThrow();
+
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.HELD);
+        assertThat(inventory.getReservedQuantity()).isEqualTo(1);
+        assertThat(inventory.getConfirmedQuantity()).isZero();
     }
 
     @Test
     void cancelReservation_shouldReturn200AndCancelReservation() throws Exception {
         Long reservationId = testDataFactory.createHeldReservation(1, false);
 
-        mockMvc.perform(post("/api/v1/reservations/{id}/cancel", reservationId))
+        mockMvc.perform(post("/api/v1/reservations/{id}/cancel", reservationId)
+                        .header("Idempotency-Key", "cancel-" + reservationId + "-success"))
                 .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(reservationId))
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
 
